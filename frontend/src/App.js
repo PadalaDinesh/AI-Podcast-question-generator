@@ -27,6 +27,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [config, setConfig] = useState(null);
   const [auth, setAuth] = useState(null);
+  const [authAttempt, setAuthAttempt] = useState(0);
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
 
@@ -39,7 +40,7 @@ export default function App() {
   useEffect(() => {
     let unsubscribe;
     let active = true;
-    api('/api/config').catch(() => ({})).then(async result => {
+    api('/api/config').then(async result => {
       if (!active) return;
       setConfig(result);
       const instance = await initializeAuth(result.firebase);
@@ -52,7 +53,7 @@ export default function App() {
       });
     }).catch(problem => { if (active) setError(problem.message); });
     return () => { active = false; if (unsubscribe) unsubscribe(); };
-  }, []);
+  }, [authAttempt]);
 
   useEffect(() => {
     try {
@@ -117,7 +118,7 @@ export default function App() {
     <main>
       <section className="hero"><div><span className="eyebrow">YOUR NEXT GREAT CONVERSATION STARTS HERE</span><h1>Big ideas.<br /><em>Ready to record.</em></h1><p>Turn a topic into a thoughtful episode. Shape the story,<br className="desktop" /> find the right questions, and make it your own.</p></div><div className="hero-art" aria-hidden="true"><div className="wave">▂ ▅ ▃ █ ▆ ▂ ▅ █ ▃ ▆ ▂</div><span>FROM IDEA TO EPISODE</span><div className="art-bottom"><b>01 — YOUR VOICE</b><span>∞ possibilities</span></div></div></section>
       <div className="status-area" aria-live="polite">{error && <div role="alert" className="message error">{error}<button onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}{notice && <div className="message">{notice}</div>}{busy && <div className="message progress"><span className="spinner" />{busy}…</div>}</div>
-      {showAuth && <AuthPanel auth={auth} onClose={() => setShowAuth(false)} />}
+      {showAuth && <AuthPanel auth={auth} onClose={() => setShowAuth(false)} onRetry={() => { setError(''); setAuthAttempt(previous => previous + 1); }} />}
       {library !== null && <section className="panel library"><div className="section-title"><h2>Your library</h2><button onClick={() => setLibrary(null)}>Close</button></div>{!library.length ? <p>No saved episodes yet. Create an outline and select Save to library.</p> : <div className="library-grid">{library.map(item => <button key={item.id} disabled={!!busy} onClick={() => { if (episode && !window.confirm('Replace the current draft with this saved episode?')) return; setEpisode(item); setForm({ ...defaults, ...item.settings, language: languages.includes(item.settings.language) ? item.settings.language : 'Other', otherLanguage: languages.includes(item.settings.language) ? '' : item.settings.language }); setLibrary(null); }}><strong>{item.episodeTitle}</strong><span>{item.settings.language} · {item.estimatedTotalDuration}</span></button>)}</div>}</section>}
       <div className={episode ? "workspace with-research" : "workspace"}><aside className="panel brief"><div className="section-title"><h2>Episode brief</h2><span className="step">01</span></div><p className="muted">A little direction. A lot of possibility.</p><form onSubmit={generate}>
         <fieldset disabled={!!busy}>

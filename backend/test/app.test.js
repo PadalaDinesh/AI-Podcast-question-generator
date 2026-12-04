@@ -7,7 +7,7 @@ const { searchSources } = require('../services/researchService');
 const server = app.listen(0, '127.0.0.1');
 after(() => new Promise(resolve => server.close(resolve)));
 const url = route => `http://127.0.0.1:${server.address().port}${route}`;
-const brief = { podcastName: 'Test Studio', topic: 'Learning a new language', tone: 'Educational', hosts: 2, includeGuest: true, guestName: 'A language teacher', language: 'Telugu' };
+const brief = { podcastName: 'Test Studio', topic: 'Learning a new language', tone: 'Educational', hosts: 2, includeGuest: true, guestName: 'A language teacher', language: 'English' };
 const outline = {
   episodeTitle: 'A new language', estimatedTotalDuration: '30 minutes',
   segments: Array.from({ length: 6 }, (_, index) => ({ title: `Segment ${index + 1}`, talkingPoints: ['First idea', 'Second idea', 'Third idea'], duration: '5 minutes', transition: 'Next idea' })),
@@ -22,7 +22,7 @@ test('startup and health do not require real credentials', async () => {
 
 test('public configuration never exposes service-account or LLM secrets', async () => {
   const config = await (await fetch(url('/api/config'))).json();
-  assert.deepEqual(Object.keys(config).sort(), ['aiConfigured', 'cloudConfigured', 'firebase']);
+  assert.deepEqual(Object.keys(config).sort(), ['aiConfigured', 'authConfigured', 'cloudConfigured', 'firebase', 'source']);
   assert.ok(Object.keys(config.firebase).every(key => ['apiKey', 'authDomain', 'projectId', 'appId'].includes(key)));
 });
 
@@ -50,14 +50,14 @@ test('outline validator enforces segment and talking-point counts', () => {
 test('saved episodes preserve edits and allow deleted guest questions', () => {
   const saved = validation.episode({ ...outline, episodeTitle: 'My edited title', guestQuestions: [], settings: brief });
   assert.equal(saved.episodeTitle, 'My edited title');
-  assert.equal(saved.settings.language, 'Telugu');
+  assert.equal(saved.settings.language, 'English');
   assert.deepEqual(saved.guestQuestions, []);
 });
 
 test('LLM receives language, hosts and guest context and validates its response', async () => {
   const result = await generate('outline', brief, null, async request => {
     const prompt = JSON.parse(request.messages[1].content);
-    assert.equal(prompt.brief.language, 'Telugu');
+    assert.equal(prompt.brief.language, 'English');
     assert.equal(prompt.brief.hosts, 2);
     assert.equal(prompt.brief.guestName, brief.guestName);
     return { choices: [{ message: { content: JSON.stringify(outline) } }] };

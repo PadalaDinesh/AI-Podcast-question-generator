@@ -1,4 +1,4 @@
-const base = (process.env.REACT_APP_API_URL || '').replace(/\/$/, '');
+const base = '';
 
 export async function api(path, options = {}, user = null) {
   const controller = new AbortController();
