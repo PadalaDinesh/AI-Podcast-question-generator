@@ -18,8 +18,14 @@ app.get('/api/config', (request, response) => {
 });
 app.use('/api/podcasts', require('./routes/podcastRoutes'));
 app.use('/api', (request, response) => response.status(404).json({ error: 'API route not found.' }));
-app.use(express.static(path.join(__dirname, '../frontend/build')));
-app.get('*', (request, response, next) => response.sendFile(path.join(__dirname, '../frontend/build/index.html'), error => error && next(error)));
+app.get('/', (request, response) => {
+  response.json({
+    status: 'OK',
+    message: 'AI Podcast Studio Backend is running',
+    health: '/health',
+    config: '/api/config'
+  });
+});
 app.use((error, request, response, next) => {
   console.error('Backend error:', {
     name: error.name,
